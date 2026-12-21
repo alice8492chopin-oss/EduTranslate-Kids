@@ -709,13 +709,25 @@ $("micstop").addEventListener("click", () => {
 
   if (recognition) {
     recognition.stop();
-
-    $("micstatus").textContent =
-      "音声入力を停止しました。";
   }
+
+  const input = $("input");
+  let text = input.value.trim();
+
+  if (text) {
+    const isJapanese = $("language").value === "ja";
+
+    // 文末に句読点がなければ追加
+    if (!/[。.!?！？]$/.test(text)) {
+      text += isJapanese ? "。" : ".";
+    }
+
+    input.value = text;
+  }
+
+  $("micstatus").textContent =
+    "音声入力を終了しました。";
 });
-
-
 // =====================================
 // 入力欄の消去
 // =====================================
