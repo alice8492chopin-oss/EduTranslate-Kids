@@ -604,30 +604,59 @@ const SpeechRecognition =
   window.webkitSpeechRecognition;
 
 $("mic").addEventListener("click", () => {
+
   if (!SpeechRecognition) {
     $("micstatus").textContent =
       "このブラウザでは音声入力を利用できません。";
     return;
   }
 
-  try {
-    if (recognition) recognition.abort();
+  // 音声認識中の二重起動を防止
+  if (recognition) {
+    $("micstatus").textContent =
+      "現在、音声を認識しています。";
+    return;
+  }
 
+  try {
     const active = new SpeechRecognition();
     recognition = active;
 
+    // 日本語・英語の切り替え
     active.lang = $("language").value === "ja"
-      ? "ja-JP" : "en-US";
+      ? "ja-JP"
+      : "en-US";
 
+    // 1回の発話のみ認識
+    active.continuous = false;
     active.interimResults = false;
+    active.maxAlternatives = 1;
+
+    let completed = false;
+
+    // 前の入力内容を消去
+    $("input").value = "";
 
     active.onresult = event => {
-      const spoken = event.results[0][0].transcript;
 
+      // 同じ認識結果を複数回処理しない
+      if (completed) return;
+
+      const spoken =
+        event.results[0][0].transcript.trim();
+
+      if (!spoken) return;
+
+      completed = true;
+
+      // 認識した文章を1回だけ表示
       $("input").value = spoken;
 
       $("micstatus").textContent =
-        "音声を文字にしました。";
+        "音声入力が完了しました。文字を確認してください。";
+
+      // 認識を終了
+      active.stop();
     };
 
     active.onerror = event => {
@@ -644,25 +673,73 @@ $("mic").addEventListener("click", () => {
     active.start();
 
     $("micstatus").textContent =
-      "🎤 聞き取り中です。";
+      "🎤 話してください。";
+
   } catch (error) {
+    recognition = null;
+
     $("micstatus").textContent =
       "マイクを開始できませんでした。";
   }
 });
 
+
+// =====================================
+// 音声入力の停止
+// =====================================
+
 $("micstop").addEventListener("click", () => {
-  if (recognition) recognition.stop();
+
+  if (recognition) {
+    recognition.stop();
+
+    $("micstatus").textContent =
+      "音声入力を停止しました。";
+  }
 });
+
+
+// =====================================
+// 入力欄の消去
+// =====================================
 
 $("clear").addEventListener("click", () => {
+
+  if (recognition) {
+    recognition.abort();
+    recognition = null;
+  }
+
   $("input").value = "";
   $("input").focus();
+
+  $("micstatus").textContent = "";
 });
 
-$("translate").addEventListener("click", translate);
 
-$("lesson").addEventListener("change", changeLesson);
+// =====================================
+// 翻訳ボタン
+// =====================================
+
+$("translate").addEventListener(
+  "click",
+  translate
+);
+
+
+// =====================================
+// Lesson切り替え
+// =====================================
+
+$("lesson").addEventListener(
+  "change",
+  changeLesson
+);
+
+
+// =====================================
+// 声の選択
+// =====================================
 
 $("female").addEventListener("click", () => {
   selectVoice("female");
@@ -672,28 +749,50 @@ $("male").addEventListener("click", () => {
   selectVoice("male");
 });
 
+
+// =====================================
+// 読み上げ速度
+// =====================================
+
 $("speed").addEventListener("input", () => {
+
   $("speedvalue").textContent =
     Number($("speed").value).toFixed(1) + "倍";
 });
 
-$("play").addEventListener("click", speak);
+
+// =====================================
+// 英文の読み上げ
+// =====================================
+
+$("play").addEventListener(
+  "click",
+  speak
+);
 
 $("stop").addEventListener("click", () => {
+
   if ("speechSynthesis" in window) {
     speechSynthesis.cancel();
   }
 });
 
+
+// =====================================
+// アプリの初期設定
+// =====================================
+
 changeLesson();
 loadVoices();
 
 if ("speechSynthesis" in window) {
+
   speechSynthesis.addEventListener(
     "voiceschanged",
     loadVoices
   );
 }
+
 </script>
 
 </body>
