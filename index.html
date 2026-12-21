@@ -637,29 +637,44 @@ $("mic").addEventListener("click", () => {
     
     active.onresult = event => {
 
+ active.onresult = event => {
+
   let spoken = "";
 
-  // 確定した認識結果をまとめる
   for (let i = 0; i < event.results.length; i++) {
     if (event.results[i].isFinal) {
       spoken += event.results[i][0].transcript;
     }
   }
 
-  // 日本語の不要なスペースを削除
-  if ($("language").value === "ja") {
+  const isJapanese = $("language").value === "ja";
+
+  if (isJapanese) {
     spoken = spoken.replace(/[ \u3000]+/g, "");
   }
 
-  // 認識した文章を表示
-  if (spoken.trim()) {
+  spoken = spoken.trim();
+
+  if (spoken) {
+
+    // 文末に句点・ピリオドがなければ追加
+    if (!/[。.!?！？]$/.test(spoken)) {
+      spoken += isJapanese ? "。" : ".";
+    }
+
+    // 前の文章に続けて追加
+    const separator = previousText
+      ? (isJapanese ? "" : " ")
+      : "";
+
     $("input").value =
-     previousText + (previousText ? " " : "") + spoken.trim();
+      previousText + separator + spoken;
 
     $("micstatus").textContent =
-      "音声を認識しました。内容を確認してください。";
+      "音声を追加しました。内容を確認してください。";
   }
 };
+
 
     active.onerror = event => {
       $("micstatus").textContent =
