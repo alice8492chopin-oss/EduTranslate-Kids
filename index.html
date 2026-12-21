@@ -628,7 +628,7 @@ $("mic").addEventListener("click", () => {
       : "en-US";
 
     // 1回の発話のみ認識
-    active.continuous = false;
+    active.continuous = true;
     active.interimResults = false;
     active.maxAlternatives = 1;
 
