@@ -603,6 +603,12 @@ const SpeechRecognition =
   window.SpeechRecognition ||
   window.webkitSpeechRecognition;
 
+// =====================================
+// 音声入力：日本語・英語対応
+// =====================================
+
+let speechSession = null;
+
 $("mic").addEventListener("click", () => {
 
   if (!SpeechRecognition) {
@@ -611,88 +617,148 @@ $("mic").addEventListener("click", () => {
     return;
   }
 
-  // 音声認識中の二重起動を防止
-  if (recognition) {
+  // 二重起動を防止
+  if (speechSession) {
     $("micstatus").textContent =
-      "現在、音声を認識しています。";
+      "現在、音声入力中です。";
     return;
-  }
-
-  try {
-    const active = new SpeechRecognition();
-    recognition = active;
-
-    // 日本語・英語の切り替え
-    active.lang = $("language").value === "ja"
-      ? "ja-JP"
-      : "en-US";
-
-    // 1回の発話のみ認識
-    active.continuous = true;
-    active.interimResults = false;
-    active.maxAlternatives = 1;
-
-    let completed = false;
-    const previousText = $("input").value.trim();
-    
-    active.onresult = event => {
-
- active.onresult = event => {
-
-  let spoken = "";
-
-  for (let i = 0; i < event.results.length; i++) {
-    if (event.results[i].isFinal) {
-      spoken += event.results[i][0].transcript;
-    }
   }
 
   const isJapanese = $("language").value === "ja";
 
-  if (isJapanese) {
-    spoken = spoken.replace(/[ \u3000]+/g, "");
-  }
+  // 入力開始前の文章を保存
+  const previousText = $("input").value.trim();
 
-  spoken = spoken.trim();
+  const active = new SpeechRecognition();
 
-  if (spoken) {
+  recognition = active;
 
-    // 文末に句点・ピリオドがなければ追加
-    if (!/[。.!?！？]$/.test(spoken)) {
-      spoken += isJapanese ? "。" : ".";
+  const session = {
+    active: active,
+    previousText: previousText,
+    isJapanese: isJapanese,
+    spoken: "",
+    stopping: false,
+    cancelled: false
+  };
+
+  speechSession = session;
+
+  active.lang = isJapanese ? "ja-JP" : "en-US";
+  active.continuous = true;
+  active.interimResults = false;
+  active.maxAlternatives = 1;
+
+  // 日本語の不要な空白を削除
+  function cleanText(text) {
+    text = text.trim();
+
+    if (isJapanese) {
+      text = text.replace(/[ \u3000]+/g, "");
     }
 
-    // 前の文章に続けて追加
-    const separator = previousText
-      ? (isJapanese ? "" : " ")
-      : "";
+    return text;
+  }
 
-    $("input").value =
-      previousText + separator + spoken;
+  // 文章を結合する
+  function combineText(spoken) {
+
+    if (!spoken) {
+      return previousText;
+    }
+
+    if (!previousText) {
+      return spoken;
+    }
+
+    // 英語は単語間にスペースが必要
+    if (!isJapanese) {
+      return previousText + " " + spoken;
+    }
+
+    return previousText + spoken;
+  }
+
+  // 認識結果を表示
+  active.onresult = event => {
+
+    if (session.cancelled) return;
+
+    const parts = [];
+
+    for (let i = 0; i < event.results.length; i++) {
+
+      if (event.results[i].isFinal) {
+        parts.push(
+          event.results[i][0].transcript
+        );
+      }
+    }
+
+    let spoken = parts.join(
+      isJapanese ? "" : " "
+    );
+
+    spoken = cleanText(spoken);
+
+    session.spoken = spoken;
+
+    $("input").value = combineText(spoken);
 
     $("micstatus").textContent =
-      "音声を追加しました。内容を確認してください。";
-  }
-};
+      "音声を認識しています。";
+  };
 
+  // エラー処理
+  active.onerror = event => {
 
-    active.onerror = event => {
-      $("micstatus").textContent =
-        "音声入力エラー：" + event.error;
-    };
+    if (session.cancelled) return;
 
-    active.onend = () => {
-      if (recognition === active) {
-        recognition = null;
+    $("micstatus").textContent =
+      "音声入力エラー：" + event.error;
+  };
+
+  // 音声認識が完全に終了した後の処理
+  active.onend = () => {
+
+    if (speechSession !== session) return;
+
+    speechSession = null;
+    recognition = null;
+
+    if (session.cancelled) return;
+
+    let spoken = cleanText(session.spoken);
+
+    // 今回の音声入力があった場合だけ句読点を付ける
+    if (spoken) {
+
+      if (!/[。.!?！？]$/.test(spoken)) {
+        spoken += isJapanese ? "。" : ".";
       }
-    };
+
+      $("input").value = combineText(spoken);
+
+      $("micstatus").textContent =
+        "音声入力が完了しました。内容を確認してください。";
+
+    } else {
+
+      $("micstatus").textContent =
+        "音声を認識できませんでした。もう一度試してください。";
+    }
+  };
+
+  try {
 
     active.start();
 
     $("micstatus").textContent =
-      "🎤 話してください。";
+      "🎤 話してください。終わったら「入力停止」を押します。";
 
   } catch (error) {
+
+    speechSession = null;
     recognition = null;
 
     $("micstatus").textContent =
@@ -707,37 +773,42 @@ $("mic").addEventListener("click", () => {
 
 $("micstop").addEventListener("click", () => {
 
-  if (recognition) {
-    recognition.stop();
+  if (!speechSession) {
+
+    $("micstatus").textContent =
+      "現在、音声入力は動作していません。";
+
+    return;
   }
 
-  const input = $("input");
-  let text = input.value.trim();
+  if (speechSession.stopping) return;
 
-  if (text) {
-    const isJapanese = $("language").value === "ja";
-
-    // 文末に句読点がなければ追加
-    if (!/[。.!?！？]$/.test(text)) {
-      text += isJapanese ? "。" : ".";
-    }
-
-    input.value = text;
-  }
+  speechSession.stopping = true;
 
   $("micstatus").textContent =
-    "音声入力を終了しました。";
+    "音声入力を終了しています。";
+
+  // 最後の認識結果を受け取ってからonendで確定
+  speechSession.active.stop();
 });
-  
+
+
 // =====================================
 // 入力欄の消去
 // =====================================
 
 $("clear").addEventListener("click", () => {
 
-  if (recognition) {
-    recognition.abort();
+  if (speechSession) {
+
+    const session = speechSession;
+
+    session.cancelled = true;
+
+    speechSession = null;
     recognition = null;
+
+    session.active.abort();
   }
 
   $("input").value = "";
@@ -768,7 +839,7 @@ $("lesson").addEventListener(
 
 
 // =====================================
-// 声の選択
+// 男性風・女性風の切り替え
 // =====================================
 
 $("female").addEventListener("click", () => {
