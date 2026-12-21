@@ -642,8 +642,12 @@ $("mic").addEventListener("click", () => {
       // 同じ認識結果を複数回処理しない
       if (completed) return;
 
-      const spoken =
-        event.results[0][0].transcript.trim();
+      let spoken =
+  event.results[0][0].transcript.trim();
+
+if ($("language").value === "ja") {
+  spoken = spoken.replace(/[ \u3000]+/g, "");
+}
 
       if (!spoken) return;
 
