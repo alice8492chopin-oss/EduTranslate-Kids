@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EduTranslate Kids</title>
+
+<style>
+:root {
+  font-family: "UD Digi Kyokasho NP-R",
+    "UD デジタル 教科書体 NP-R", sans-serif;
+  background: #eef6ff;
+  color: #17334c;
+}
+body {
+  max-width: 720px;
+  margin: auto;
+  padding: 16px;
+}
+section {
+  background: white;
+  border: 1px solid #bed2e7;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 14px 0;
+}
+h1 { color: #1765b8; }
+h2 { font-size: 19px; }
+label {
+  display: block;
+  font-weight: bold;
+  margin: 12px 0 6px;
+}
+select, textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #8caac8;
+  border-radius: 9px;
+  font: inherit;
+}
+button {
+  padding: 11px 14px;
+  border: 1px solid #aac8e6;
+  border-radius: 9px;
+  background: #e0efff;
+  color: #124473;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+button.primary,
+button[aria-pressed="true"] {
+  background: #1765b8;
+  color: white;
+}
+button:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 3px solid orange;
+  outline-offset: 2px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.english {
+  font-size: 23px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.small {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.unknown {
+  background: #ffdda1;
+  color: #663300;
+  border-radius: 4px;
+  padding: 2px;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: #1765b8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    background: #14283c;
+    color: #f0f7ff;
+  }
+  section { background: #223b54; }
+  select, textarea {
+    background: #223b54;
+    color: white;
+  }
+  button {
+    background: #355777;
+    color: white;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <p>📘 Junior Sunshine 6</p>
+  <h1>EduTranslate Kids</h1>
+  <p>習った英語で、自分の思いを伝えよう！</p>
+</header>
+
+<section>
+  <h2>📚 学習するLesson</h2>
+  <label for="lesson">Lessonをえらぼう</label>
+  <select id="lesson">
+    <option value="6">Lesson 6　My Best Memory</option>
+    <option value="7" selected>Lesson 7　My Dream</option>
+  </select>
+  <p id="goal"></p>
+</section>
+
+<section>
+  <h2>① 伝えたいことを入力</h2>
+
+  <label for="language">入力する言葉</label>
+  <select id="language">
+    <option value="ja">日本語</option>
+    <option value="en">英語</option>
+  </select>
+
+  <label for="input">伝えたいこと</label>
+  <textarea id="input" rows="4"></textarea>
+
+  <div class="row">
+    <button id="mic" type="button">🎤 音声入力</button>
+    <button id="micstop" type="button">■ 入力停止</button>
+    <button id="clear" type="button">消去</button>
+  </div>
+
+  <p id="micstatus" class="small" aria-live="polite"></p>
+
+  <button id="translate" type="button"
+    class="primary" style="width:100%;margin-top:12px">
+    ✨ 英文を確認する
+  </button>
+</section>
+
+<section>
+  <h2>② 英語の文</h2>
+  <div id="result" class="english" aria-live="polite"></div>
+  <p id="meaning" class="small"></p>
+</section>
+
+<section>
+  <h2>③ 音声を聞こう</h2>
+
+  <p><strong>声をえらぼう</strong></p>
+  <div class="row" role="group" aria-label="声の種類">
+    <button id="female" type="button"
+      aria-pressed="true">✓ 女性風</button>
+    <button id="male" type="button"
+      aria-pressed="false">男性風</button>
+  </div>
+
+  <label for="speed">
+    読み上げ速度：
+    <output id="speedvalue">0.7倍</output>
+  </label>
+
+  <input id="speed" type="range"
+    min="0.2" max="1.2" step="0.1" value="0.7">
+
+  <div style="display:flex;justify-content:space-between">
+    <small>0.2 とても遅い</small>
+    <small>1.2 速い</small>
+  </div>
+
+  <div class="row">
+    <button id="play" class="primary" type="button">
+      ▶ 英文を聞く
+    </button>
+    <button id="stop" type="button">■ 停止</button>
+  </div>
+
+  <p id="voicestatus" class="small" aria-live="polite"></p>
+</section>
+
+<section>
+  <h2>④ 学習サポート</h2>
+  <p><strong>このLessonで使う表現</strong></p>
+  <div id="patterns"></div>
+
+  <p class="small">
+    🟢 登録語　🟠 未登録語（暫定）
+  </p>
+  <p id="words"></p>
+  <p id="notice" class="small" aria-live="polite"></p>
+</section>
+
+<section>
+  <h2>⑤ 試してみよう</h2>
+  <div id="examples" class="row"></div>
+</section>
+
+<p class="small">
+※試作版です。登録された例文・表現のみ翻訳できます。
+自由なAI翻訳は使用しません。
+Word Book全語との照合は未実装です。
+</p>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const data = {
+  "6": {
+    goal: "小学校生活の思い出を英語で伝えよう。",
+    patterns: [
+      "My best memory is ～.",
+      "I went to ～.",
+      "I saw ～.",
+      "I played ～.",
+      "I enjoyed ～ing.",
+      "It was ～.",
+      "I was ～."
+    ],
+    examples: [
+      {
+        name: "修学旅行",
+        ja: "一番の思い出は修学旅行です。京都に行きました。金閣寺を見ました。とてもきれいでした。",
+        en: "My best memory is the school trip. I went to Kyoto. I saw Kinkakuji Temple. It was beautiful."
+      },
+      {
+        name: "音楽会",
+        ja: "一番の思い出は音楽会です。リコーダーを演奏しました。友達と歌うことを楽しみました。楽しかったです。",
+        en: "My best memory is the music festival. I played the recorder. I enjoyed singing with my friends. It was fun."
+      },
+      {
+        name: "運動会",
+        ja: "一番の思い出は運動会です。友達と踊ることを楽しみました。楽しかったです。",
+        en: "My best memory is sports day. I enjoyed dancing with my friends. It was fun."
+      }
+    ]
+  },
+  "7": {
+    goal: "将来の夢とその理由を英語で伝えよう。",
+    patterns: [
+      "I want to be ～.",
+      "I like ～.",
+      "I can ～.",
+      "I'm good at ～.",
+      "I want to ～."
+    ],
+    examples: [
+      {
+        name: "獣医",
+        ja: "私は獣医になりたいです。動物が好きです。病気の動物を助けたいです。",
+        en: "I want to be a vet. I like animals. I want to help sick animals."
+      },
+      {
+        name: "ゲームクリエイター",
+        ja: "私はゲームクリエイターになりたいです。ゲームが好きです。",
+        en: "I want to be a game creator. I like video games."
+      },
+      {
+        name: "宇宙飛行士",
+        ja: "私は宇宙飛行士になりたいです。",
+        en: "I want to be an astronaut."
+      },
+      {
+        name: "YouTuber",
+        ja: "私はユーチューバーになりたいです。",
+        en: "I want to be a YouTuber."
+      }
+    ]
+  }
+};
+
+const jobs = [
+  ["獣医", "a vet"],
+  ["宇宙飛行士", "an astronaut"],
+  ["ゲームクリエイター", "a game creator"],
+  ["先生", "a teacher"],
+  ["教師", "a teacher"],
+  ["医者", "a doctor"],
+  ["歌手", "a singer"],
+  ["パティシエ", "a pastry chef"],
+  ["プログラマー", "a programmer"],
+  ["ユーチューバー", "a YouTuber"],
+  ["YouTuber", "a YouTuber"]
+];
+
+const events = [
+  ["修学旅行", "the school trip"],
+  ["運動会", "sports day"],
+  ["音楽会", "the music festival"],
+  ["遠足", "the field trip"],
+  ["水泳大会", "the swimming meet"]
+];
+
+const lex = new Set(
+  ("i my best memory is the school trip went to kyoto " +
+   "saw kinkakuji temple it was beautiful music festival " +
+   "played recorder enjoyed singing with friends fun " +
+   "sports day dancing want be a an vet like animals " +
+   "sick help game creator video games astronaut people " +
+   "teacher doctor singer player soccer baseball programmer " +
+   "pastry chef scientist firefighter cook farmer nurse " +
+   "artist comic book music musician english science math " +
+   "good at can sing dance well make play study go see " +
+   "draw pictures dream you what do future and")
+  .split(" ")
+);
+
+let current = "";
+let selectedVoice = "female";
+let voices = [];
+let recognition = null;
+
+function showResult(english, japanese = "", message = "") {
+  current = english;
+  $("result").replaceChildren();
+
+  const unknown = new Set();
+  const tokens = english.match(
+    /[A-Za-z]+(?:'[A-Za-z]+)?|[^A-Za-z]+/g
+  ) || [];
+
+  tokens.forEach(token => {
+    if (
+      /^[A-Za-z]/.test(token) &&
+      !lex.has(token.toLowerCase())
+    ) {
+      const span = document.createElement("span");
+      span.className = "unknown";
+      span.textContent = token;
+      $("result").append(span);
+      unknown.add(token);
+    } else {
+      $("result").append(document.createTextNode(token));
+    }
+  });
+
+  $("meaning").textContent = japanese
+    ? "入力した日本語：" + japanese
+    : "入力した英文を表示しています。";
+
+  $("words").textContent = unknown.size
+    ? "🟠 未登録語（暫定）：" + [...unknown].join(", ")
+    : "🟢 簡易リストでは未登録語なし";
+
+  $("notice").textContent =
+    message + " ※Word Book全語との照合前の暫定判定です。";
+}
+
+function showFailure() {
+  current = "";
+  $("result").textContent =
+    "この日本語はまだ翻訳できません。先生に相談しましょう。";
+  $("meaning").textContent = "";
+  $("words").textContent = "";
+  $("notice").textContent =
+    "習った表現で言い換えられるか考えてみましょう。";
+}
+
+function translate() {
+  const text = $("input").value.trim();
+
+  if (!text) {
+    $("notice").textContent =
+      "先に文章を入力してください。";
+    return;
+  }
+
+  if ($("language").value === "en") {
+    showResult(text);
+    return;
+  }
+
+  const lesson = $("lesson").value;
+  const lessonData = data[lesson];
+
+  const exact = lessonData.examples.find(
+    example => example.ja === text
+  );
+
+  if (exact) {
+    showResult(exact.en, text);
+    return;
+  }
+
+  if (lesson === "7") {
+    const job = jobs.find(item => text.includes(item[0]));
+
+    if (job && text.includes("なりたい")) {
+      let english = "I want to be " + job[1] + ".";
+
+      if (text.includes("動物が好き")) {
+        english += " I like animals.";
+      }
+
+      if (text.includes("病気の動物を助けたい")) {
+        english += " I want to help sick animals.";
+      }
+
+      if (text.includes("ゲームが好き")) {
+        english += " I like video games.";
+      }
+
+      showResult(
+        english,
+        text,
+        "対応できた部分だけを英文にしています。"
+      );
+      return;
+    }
+  }
+
+  if (lesson === "6") {
+    const event = events.find(
+      item => text.includes(item[0])
+    );
+
+    if (
+      event &&
+      (text.includes("思い出") || text.includes("一番"))
+    ) {
+      let english =
+        "My best memory is " + event[1] + ".";
+
+      if (text.includes("京都に行")) {
+        english += " I went to Kyoto.";
+      }
+
+      if (text.includes("金閣寺を見")) {
+        english += " I saw Kinkakuji Temple.";
+      }
+
+      if (text.includes("リコーダーを演奏")) {
+        english += " I played the recorder.";
+      }
+
+      if (text.includes("友達と歌")) {
+        english +=
+          " I enjoyed singing with my friends.";
+      }
+
+      if (text.includes("友達と踊")) {
+        english +=
+          " I enjoyed dancing with my friends.";
+      }
+
+      if (text.includes("きれい")) {
+        english += " It was beautiful.";
+      }
+
+      if (text.includes("楽しかった")) {
+        english += " It was fun.";
+      }
+
+      showResult(
+        english,
+        text,
+        "対応できた部分だけを英文にしています。"
+      );
+      return;
+    }
+  }
+
+  showFailure();
+}
+
+function changeLesson() {
+  const lesson = data[$("lesson").value];
+
+  $("goal").textContent = lesson.goal;
+
+  $("patterns").replaceChildren();
+  lesson.patterns.forEach(pattern => {
+    const p = document.createElement("p");
+    p.textContent = "・" + pattern;
+    $("patterns").append(p);
+  });
+
+  $("examples").replaceChildren();
+
+  lesson.examples.forEach(example => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = example.name;
+
+    button.addEventListener("click", () => {
+      $("language").value = "ja";
+      $("input").value = example.ja;
+      showResult(example.en, example.ja);
+    });
+
+    $("examples").append(button);
+  });
+
+  $("language").value = "ja";
+  $("input").value = lesson.examples[0].ja;
+
+  showResult(
+    lesson.examples[0].en,
+    lesson.examples[0].ja
+  );
+
+  if ("speechSynthesis" in window) {
+    speechSynthesis.cancel();
+  }
+}
+
+function loadVoices() {
+  if (!("speechSynthesis" in window)) return;
+
+  voices = speechSynthesis.getVoices()
+    .filter(v => /^en([-_]|$)/i.test(v.lang));
+}
+
+function voiceKind(voice) {
+  const name = voice.name.toLowerCase();
+
+  if (
+    /female|samantha|victoria|karen|zira|aria|jenny|ava/
+      .test(name)
+  ) return "female";
+
+  if (
+    /male|daniel|alex|fred|david|george|guy/
+      .test(name)
+  ) return "male";
+
+  return "unknown";
+}
+
+function chooseVoice() {
+  return voices.find(
+    v => voiceKind(v) === selectedVoice
+  ) || voices.find(
+    v => v.lang.toLowerCase() === "en-us"
+  ) || voices[0] || null;
+}
+
+function selectVoice(type) {
+  selectedVoice = type;
+
+  [["female", "女性風"], ["male", "男性風"]]
+    .forEach(([id, label]) => {
+      const button = $(id);
+      const selected = id === type;
+
+      button.setAttribute(
+        "aria-pressed",
+        String(selected)
+      );
+
+      button.textContent =
+        (selected ? "✓ " : "") + label;
+    });
+}
+
+function speak() {
+  if (!("speechSynthesis" in window)) {
+    $("voicestatus").textContent =
+      "このブラウザでは読み上げできません。";
+    return;
+  }
+
+  if (!current.trim()) {
+    $("voicestatus").textContent =
+      "読み上げる英文がありません。";
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const utterance =
+    new SpeechSynthesisUtterance(current);
+
+  const voice = chooseVoice();
+
+  utterance.lang = "en-US";
+  utterance.rate = Number($("speed").value);
+
+  if (voice) {
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+  }
+
+  utterance.onerror = () => {
+    $("voicestatus").textContent =
+      "音声を再生できませんでした。";
+  };
+
+  speechSynthesis.speak(utterance);
+}
+
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+$("mic").addEventListener("click", () => {
+  if (!SpeechRecognition) {
+    $("micstatus").textContent =
+      "このブラウザでは音声入力を利用できません。";
+    return;
+  }
+
+  try {
+    if (recognition) recognition.abort();
+
+    const active = new SpeechRecognition();
+    recognition = active;
+
+    active.lang = $("language").value === "ja"
+      ? "ja-JP" : "en-US";
+
+    active.interimResults = false;
+
+    active.onresult = event => {
+      const spoken = event.results[0][0].transcript;
+
+      $("input").value =
+        ($("input").value.trim()
+          ? $("input").value.trim() + " "
+          : "") + spoken;
+
+      $("micstatus").textContent =
+        "音声を文字にしました。";
+    };
+
+    active.onerror = event => {
+      $("micstatus").textContent =
+        "音声入力エラー：" + event.error;
+    };
+
+    active.onend = () => {
+      if (recognition === active) {
+        recognition = null;
+      }
+    };
+
+    active.start();
+
+    $("micstatus").textContent =
+      "🎤 聞き取り中です。";
+  } catch (error) {
+    $("micstatus").textContent =
+      "マイクを開始できませんでした。";
+  }
+});
+
+$("micstop").addEventListener("click", () => {
+  if (recognition) recognition.stop();
+});
+
+$("clear").addEventListener("click", () => {
+  $("input").value = "";
+  $("input").focus();
+});
+
+$("translate").addEventListener("click", translate);
+
+$("lesson").addEventListener("change", changeLesson);
+
+$("female").addEventListener("click", () => {
+  selectVoice("female");
+});
+
+$("male").addEventListener("click", () => {
+  selectVoice("male");
+});
+
+$("speed").addEventListener("input", () => {
+  $("speedvalue").textContent =
+    Number($("speed").value).toFixed(1) + "倍";
+});
+
+$("play").addEventListener("click", speak);
+
+$("stop").addEventListener("click", () => {
+  if ("speechSynthesis" in window) {
+    speechSynthesis.cancel();
+  }
+});
+
+changeLesson();
+loadVoices();
+
+if ("speechSynthesis" in window) {
+  speechSynthesis.addEventListener(
+    "voiceschanged",
+    loadVoices
+  );
+}
+</script>
+
+</body>
+</html>
