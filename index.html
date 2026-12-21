@@ -639,29 +639,28 @@ $("mic").addEventListener("click", () => {
 
     active.onresult = event => {
 
-      // 同じ認識結果を複数回処理しない
-      if (completed) return;
+  let spoken = "";
 
-      let spoken =
-  event.results[0][0].transcript.trim();
+  // 確定した認識結果をまとめる
+  for (let i = 0; i < event.results.length; i++) {
+    if (event.results[i].isFinal) {
+      spoken += event.results[i][0].transcript;
+    }
+  }
 
-if ($("language").value === "ja") {
-  spoken = spoken.replace(/[ \u3000]+/g, "");
-}
+  // 日本語の不要なスペースを削除
+  if ($("language").value === "ja") {
+    spoken = spoken.replace(/[ \u3000]+/g, "");
+  }
 
-      if (!spoken) return;
+  // 認識した文章を表示
+  if (spoken.trim()) {
+    $("input").value = spoken.trim();
 
-      completed = true;
-
-      // 認識した文章を1回だけ表示
-      $("input").value = spoken;
-
-      $("micstatus").textContent =
-        "音声入力が完了しました。文字を確認してください。";
-
-      // 認識を終了
-      active.stop();
-    };
+    $("micstatus").textContent =
+      "音声を認識しました。内容を確認してください。";
+  }
+};
 
     active.onerror = event => {
       $("micstatus").textContent =
