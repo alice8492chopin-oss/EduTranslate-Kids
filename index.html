@@ -366,8 +366,15 @@ function showFailure() {
     "習った表現で言い換えられるか考えてみましょう。";
 }
 
+// =====================================
+// EduTranslate Kids 翻訳機能 Ver.2
+// Lesson 6・7対応
+// =====================================
+
 function translate() {
+
   const text = $("input").value.trim();
+  const lesson = $("lesson").value;
 
   if (!text) {
     $("notice").textContent =
@@ -375,15 +382,14 @@ function translate() {
     return;
   }
 
+  // 英語入力の場合は、そのまま表示
   if ($("language").value === "en") {
     showResult(text);
     return;
   }
 
-  const lesson = $("lesson").value;
-  const lessonData = data[lesson];
-
-  const exact = lessonData.examples.find(
+  // 登録済みの例文と完全一致する場合
+  const exact = data[lesson].examples.find(
     example => example.ja === text
   );
 
@@ -392,87 +398,225 @@ function translate() {
     return;
   }
 
-  if (lesson === "7") {
-    const job = jobs.find(item => text.includes(item[0]));
+  // 日本語を文ごとに分割
+  const sentences = text
+    .split(/[。！？\n]+/)
+    .map(s => s.trim())
+    .filter(Boolean);
 
-    if (job && text.includes("なりたい")) {
-      let english = "I want to be " + job[1] + ".";
+  const translated = [];
+  const untranslated = [];
 
-      if (text.includes("動物が好き")) {
-        english += " I like animals.";
+  // =====================================
+  // Lesson 7：My Dream
+  // =====================================
+
+  function translateLesson7(sentence) {
+
+    // 職業
+    const jobPatterns = [
+      ["獣医", "a vet"],
+      ["宇宙飛行士", "an astronaut"],
+      ["ゲームクリエイター", "a game creator"],
+      ["先生", "a teacher"],
+      ["教師", "a teacher"],
+      ["医者", "a doctor"],
+      ["歌手", "a singer"],
+      ["パティシエ", "a pastry chef"],
+      ["プログラマー", "a programmer"],
+      ["ユーチューバー", "a YouTuber"],
+      ["YouTuber", "a YouTuber"]
+    ];
+
+    for (const [ja, en] of jobPatterns) {
+
+      const candidates = [
+        `私は${ja}になりたいです`,
+        `${ja}になりたいです`,
+        `${ja}になりたい`
+      ];
+
+      if (candidates.includes(sentence)) {
+        return "I want to be " + en + ".";
       }
+    }
 
-      if (text.includes("病気の動物を助けたい")) {
-        english += " I want to help sick animals.";
+    // 好きなもの
+    const likes = [
+      ["動物", "animals"],
+      ["猫", "cats"],
+      ["犬", "dogs"],
+      ["ゲーム", "video games"],
+      ["音楽", "music"],
+      ["英語", "English"],
+      ["サッカー", "soccer"],
+      ["算数", "math"],
+      ["理科", "science"]
+    ];
+
+    for (const [ja, en] of likes) {
+
+      if (
+        sentence === `${ja}が好きです` ||
+        sentence === `私は${ja}が好きです` ||
+        sentence === `${ja}が好き`
+      ) {
+        return "I like " + en + ".";
       }
+    }
 
-      if (text.includes("ゲームが好き")) {
-        english += " I like video games.";
+    // やりたいこと
+    const wants = [
+      ["動物を助けたい", "help animals"],
+      ["病気の動物を助けたい", "help sick animals"],
+      ["人を助けたい", "help people"],
+      ["歌いたい", "sing"],
+      ["踊りたい", "dance"],
+      ["英語を勉強したい", "study English"]
+    ];
+
+    for (const [ja, en] of wants) {
+
+      if (
+        sentence === ja ||
+        sentence === ja + "です" ||
+        sentence === "私は" + ja ||
+        sentence === "私は" + ja + "です"
+      ) {
+        return "I want to " + en + ".";
       }
+    }
 
-      showResult(
-        english,
-        text,
-        "対応できた部分だけを英文にしています。"
-      );
-      return;
+    return null;
+  }
+
+  // =====================================
+  // Lesson 6：My Best Memory
+  // =====================================
+
+  function translateLesson6(sentence) {
+
+    // 学校行事
+    const events = [
+      ["修学旅行", "the school trip"],
+      ["運動会", "sports day"],
+      ["音楽会", "the music festival"],
+      ["遠足", "the field trip"],
+      ["水泳大会", "the swimming meet"]
+    ];
+
+    for (const [ja, en] of events) {
+
+      if (
+        sentence === `一番の思い出は${ja}です` ||
+        sentence === `私の一番の思い出は${ja}です` ||
+        sentence === `一番の思い出は${ja}`
+      ) {
+        return "My best memory is " + en + ".";
+      }
+    }
+
+    // 過去の出来事
+    const activities = [
+      ["京都に行きました", "I went to Kyoto."],
+      ["東京に行きました", "I went to Tokyo."],
+      ["金閣寺を見ました", "I saw Kinkakuji Temple."],
+      ["パンダを見ました", "I saw pandas."],
+      ["リコーダーを演奏しました", "I played the recorder."],
+      ["友達と歌いました", "I enjoyed singing with my friends."],
+      ["友達と踊りました", "I enjoyed dancing with my friends."],
+      ["走りました", "I enjoyed running."]
+    ];
+
+    for (const [ja, en] of activities) {
+
+      if (
+        sentence === ja ||
+        sentence === "私は" + ja
+      ) {
+        return en;
+      }
+    }
+
+    // 感想
+    const feelings = [
+      ["楽しかったです", "It was fun."],
+      ["とても楽しかったです", "It was fun."],
+      ["きれいでした", "It was beautiful."],
+      ["とてもきれいでした", "It was beautiful."],
+      ["うれしかったです", "I was happy."],
+      ["幸せでした", "I was happy."]
+    ];
+
+    for (const [ja, en] of feelings) {
+
+      if (sentence === ja) {
+        return en;
+      }
+    }
+
+    return null;
+  }
+
+  // =====================================
+  // 1文ずつ翻訳
+  // =====================================
+
+  for (const sentence of sentences) {
+
+    let result = null;
+
+    if (lesson === "6") {
+      result = translateLesson6(sentence);
+    }
+
+    if (lesson === "7") {
+      result = translateLesson7(sentence);
+    }
+
+    if (result) {
+      translated.push(result);
+    } else {
+      untranslated.push(sentence);
     }
   }
 
-  if (lesson === "6") {
-    const event = events.find(
-      item => text.includes(item[0])
-    );
+  // =====================================
+  // 翻訳結果の表示
+  // =====================================
 
-    if (
-      event &&
-      (text.includes("思い出") || text.includes("一番"))
-    ) {
-      let english =
-        "My best memory is " + event[1] + ".";
+  if (translated.length > 0) {
 
-      if (text.includes("京都に行")) {
-        english += " I went to Kyoto.";
-      }
+    const english = translated.join("\n");
 
-      if (text.includes("金閣寺を見")) {
-        english += " I saw Kinkakuji Temple.";
-      }
+    showResult(english, text);
 
-      if (text.includes("リコーダーを演奏")) {
-        english += " I played the recorder.";
-      }
+  } else {
 
-      if (text.includes("友達と歌")) {
-        english +=
-          " I enjoyed singing with my friends.";
-      }
-
-      if (text.includes("友達と踊")) {
-        english +=
-          " I enjoyed dancing with my friends.";
-      }
-
-      if (text.includes("きれい")) {
-        english += " It was beautiful.";
-      }
-
-      if (text.includes("楽しかった")) {
-        english += " It was fun.";
-      }
-
-      showResult(
-        english,
-        text,
-        "対応できた部分だけを英文にしています。"
-      );
-      return;
-    }
+    showFailure();
   }
 
-  showFailure();
+  // =====================================
+  // 翻訳できなかった文章の表示
+  // =====================================
+
+  if (untranslated.length > 0) {
+
+    $("notice").textContent =
+      "🟠 翻訳できなかった文：\n" +
+      untranslated.join("。\n") +
+      "。\n先生に相談しましょう。";
+
+    $("notice").style.whiteSpace = "pre-wrap";
+
+  } else {
+
+    $("notice").textContent =
+      "✅ 入力した文章をすべて翻訳できました。";
+  }
 }
 
+  
 function changeLesson() {
   const lesson = data[$("lesson").value];
 
