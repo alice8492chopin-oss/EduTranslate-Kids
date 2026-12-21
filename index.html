@@ -633,10 +633,8 @@ $("mic").addEventListener("click", () => {
     active.maxAlternatives = 1;
 
     let completed = false;
-
-    // 前の入力内容を消去
-    $("input").value = "";
-
+    const previousText = $("input").value.trim();
+    
     active.onresult = event => {
 
   let spoken = "";
@@ -655,7 +653,8 @@ $("mic").addEventListener("click", () => {
 
   // 認識した文章を表示
   if (spoken.trim()) {
-    $("input").value = spoken.trim();
+    $("input").value =
+     previousText + (previousText ? " " : "") + spoken.trim();
 
     $("micstatus").textContent =
       "音声を認識しました。内容を確認してください。";
