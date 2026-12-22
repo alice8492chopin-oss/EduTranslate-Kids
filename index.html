@@ -370,7 +370,113 @@ function showFailure() {
 // EduTranslate Kids 翻訳機能 Ver.2
 // Lesson 6・7対応
 // =====================================
+// =====================================
+// Lesson 7 データ読み込み
+// =====================================
 
+let lesson7Data = null;
+let lesson7Ready = false;
+
+async function loadLesson7Data() {
+  try {
+    const response = await fetch("./lesson7_data.json");
+
+    if (!response.ok) {
+      throw new Error("データを読み込めませんでした。");
+    }
+
+    const data = await response.json();
+
+    if (!data.vocabulary || !data.vocabulary.jobs) {
+      throw new Error("データの形式が正しくありません。");
+    }
+
+    lesson7Data = data;
+    lesson7Ready = true;
+
+    console.log("Lesson 7の単語データを読み込みました。");
+
+  } catch (error) {
+    lesson7Ready = false;
+    console.error(error);
+
+    $("notice").textContent =
+      "Lesson 7の単語データを読み込めませんでした。";
+  }
+}
+
+
+// =====================================
+// 日本語の職業名から英語を取得
+// =====================================
+
+function findJobEnglish(japanese) {
+
+  if (!lesson7Ready) return null;
+
+  const jobs = lesson7Data.vocabulary.jobs;
+  const aliases = lesson7Data.aliases || {};
+
+  for (const [english, meaning] of jobs) {
+
+    // Word Bookの日本語訳と一致
+    if (japanese === meaning) {
+      return english;
+    }
+
+    // 別名と一致
+    const otherNames = aliases[english] || [];
+
+    if (otherNames.includes(japanese)) {
+      return english;
+    }
+  }
+
+  return null;
+}
+
+
+// =====================================
+// 職業名の冠詞を付ける
+// =====================================
+
+function addArticle(job) {
+
+  const vowelSoundJobs = [
+    "actor",
+    "artist",
+    "astronaut"
+  ];
+
+  const article = vowelSoundJobs.includes(job)
+    ? "an"
+    : "a";
+
+  return article + " " + job;
+}
+
+
+// =====================================
+// Lesson 7 職業の翻訳
+// =====================================
+
+function translateJobSentence(sentence) {
+
+  const match = sentence.match(
+    /^(?:私は)?(.+?)になりたい(?:です)?$/
+  );
+
+  if (!match) return null;
+
+  const japaneseJob = match[1].trim();
+
+  const englishJob = findJobEnglish(japaneseJob);
+
+  if (!englishJob) return null;
+
+  return "I want to be " +
+    addArticle(englishJob) + ".";
+}
 function translate() {
 
   const text = $("input").value.trim();
@@ -413,6 +519,11 @@ function translate() {
 
   function translateLesson7(sentence) {
 
+    const jobResult = translateJobSentence(sentence);
+
+if (jobResult) {
+  return jobResult;
+}
     // 職業
     const jobPatterns = [
       ["獣医", "a vet"],
@@ -1026,7 +1137,7 @@ $("stop").addEventListener("click", () => {
 // =====================================
 // アプリの初期設定
 // =====================================
-
+loadLesson7Data();
 changeLesson();
 loadVoices();
 
